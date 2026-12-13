@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tidebell Wardens — turn-based tactics on a flooding board</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <div id="brand">
+      <div id="game-title">TIDEBELL WARDENS</div>
+      <div id="mission-name">Mission 1 · First Bell at Low Water</div>
+    </div>
+    <div id="objective-box">
+      <div id="objective-label">VICTORY</div>
+      <div id="objective-text">Defeat every fog husk</div>
+      <div id="objective-progress">Enemies left: 6 · Round 1</div>
+    </div>
+    <div id="tide-box" title="The tide changes the board every round">
+      <div id="tide-label">TIDE · LOW</div>
+      <div id="tide-pips"><span></span><span></span><span></span><span></span></div>
+      <div id="tide-note">Shallows are walkable · next: Rising</div>
+    </div>
+    <nav id="top-buttons">
+      <button id="btn-threat" type="button" title="Show enemy threat range (T)">Threat</button>
+      <button id="btn-sound" type="button" title="Sound on/off (M)">Sound: On</button>
+      <button id="btn-help" type="button">Help</button>
+      <button id="btn-missions" type="button">Missions</button>
+      <button id="btn-restart" type="button">Restart</button>
+    </nav>
+  </header>
+
+  <section id="queue-rail" aria-label="Turn order">
+    <div id="queue-label">TURN<br>ORDER</div>
+    <div id="queue-chips"></div>
+    <div id="phase-banner">Your move</div>
+  </section>
+
+  <main id="stage">
+    <div id="board-wrap">
+      <canvas id="board" width="816" height="612" aria-label="Tactics board"></canvas>
+      <div id="board-legend">
+        <span><i class="sw move-sw"></i>Move</span>
+        <span><i class="sw attack-sw"></i>Attack range</span>
+        <span><i class="sw threat-sw"></i>Enemy threat</span>
+        <span><i class="sw shallow-sw"></i>Shallows flood at High tide</span>
+      </div>
+      <div id="result-overlay" class="hidden">
+        <div id="result-card">
+          <div id="result-title">VICTORY</div>
+          <p id="result-text"></p>
+          <div id="result-stats"></div>
+          <div class="result-buttons">
+            <button id="btn-next" type="button">Next mission</button>
+            <button id="btn-retry" type="button">Play again</button>
+            <button id="btn-result-missions" type="button">Missions</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <aside id="side-panel">
+      <section id="unit-card" class="panel"></section>
+      <section id="forecast-card" class="panel"></section>
+      <section id="action-bar">
+        <button id="btn-ability" type="button">Ability (Q)</button>
+        <button id="btn-undo" type="button">Undo move</button>
+        <button id="btn-delay" type="button">Delay</button>
+        <button id="btn-wait" type="button">Wait / End (E)</button>
+      </section>
+      <section id="log-card" class="panel">
+        <h2>Battle log</h2>
+        <ol id="battle-log"></ol>
+      </section>
+      <p id="controls-hint">Click a blue tile to move, click a red-ringed enemy to attack.
+        Arrows/WASD move the cursor, Enter confirms, Esc cancels, T shows threat.</p>
+    </aside>
+  </main>
+</div>
+
+<div id="mission-overlay" class="hidden">
+  <div id="mission-sheet">
+    <h1>TIDEBELL WARDENS</h1>
+    <p id="mission-intro">Five bell-keepers hold a drowning harbour against the fog.
+      The tide rewrites the board every round: shallows that carry you at Low tide
+      flood shut at High tide. Plan for the water, not just the enemy.</p>
+    <div id="mission-cards"></div>
+    <h2 id="roster-heading">Your wardens</h2>
+    <div id="roster-strip"></div>
+    <p id="mission-foot">Mouse or keyboard · every mission ends in victory or defeat ·
+      progress is kept on this device</p>
+  </div>
+</div>
+
+<div id="help-overlay" class="hidden">
+  <div id="help-sheet">
+    <h1>How to play</h1>
+    <div id="help-columns">
+      <section>
+        <h2>Your turn</h2>
+        <p>Units act one at a time in the TURN ORDER rail at the top — wardens and
+          fog creatures interleaved by speed. On a warden's turn: click a blue tile
+          to move, then click a red-ringed enemy to attack, use the class Ability,
+          Delay to act later in the queue, or Wait to end. Undo takes a move back
+          before you commit.</p>
+        <h2>The tide</h2>
+        <p>After every full round the tide turns: Low, Rising, High, Falling.
+          Shallows cost 1 to cross at Low, 2 while Rising or Falling, and flood
+          completely at High — anyone caught standing in them takes 3 damage.
+          The Tidecaller can turn the tide early with Surge.</p>
+      </section>
+      <section>
+        <h2>Terrain</h2>
+        <ul>
+          <li><b>Planks</b> — plain ground.</li>
+          <li><b>Reef</b> — slow to cross; a unit on reef is 20 harder to hit and takes 1 less damage.</li>
+          <li><b>Kelp</b> — slow; 10 harder to hit.</li>
+          <li><b>High rock</b> — slow; attacking from it gains +10 hit and +1 damage. It blocks ranged shots.</li>
+          <li><b>Shallows</b> — ruled by the tide, see above.</li>
+          <li><b>Deep channel</b> — never walkable; blocks ranged shots.</li>
+          <li><b>Beacon stone</b> — defend it, or stand on it to mend 3 HP each round.</li>
+        </ul>
+        <h2>Combat</h2>
+        <p>Hover any enemy in range to see the forecast: hit chance with every
+          modifier named, damage, critical chance and the counterattack you would
+          take. Flanking an enemy with an ally beside it adds +15 hit and +2 damage.
+          Soaked units move 2 less and hit 15 worse; a Lit unit is 20 easier to hit.</p>
+      </section>
+    </div>
+    <button id="btn-help-close" type="button">Back to the battle</button>
+  </div>
+</div>
+
+<script type="module" src="src/game-state.js"></script>
+</body>
+</html>
